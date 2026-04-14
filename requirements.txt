@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+langgraph
+langchain-core
+langchain-groq
+playwright
+beautifulsoup4
+pydantic
