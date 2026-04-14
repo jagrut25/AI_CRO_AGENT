@@ -7,3 +7,4 @@ langchain-groq
 playwright
 beautifulsoup4
 pydantic
+python-dotenv
