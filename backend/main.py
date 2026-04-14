@@ -52,20 +52,26 @@ async def serve_demo_ui():
         <title>CRO Agent</title>
         <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: system-ui; background: #f8f9fa; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-            .card { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 40px; max-width: 550px; width: 100%; }
+            body { font-family: system-ui; background: #f8f9fa; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; }
+            .card { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 40px; max-width: 550px; width: 100%; margin-bottom: 30px; }
             h2 { margin-bottom: 8px; color: #1a1a1a; font-size: 24px; }
             .subtitle { color: #666; font-size: 14px; margin-bottom: 28px; line-height: 1.5; }
             .section { margin-bottom: 24px; }
             label { display: block; margin-bottom: 6px; font-weight: 500; color: #333; font-size: 13px; }
             input { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; }
             input:focus { outline: none; border-color: #2563eb; }
-            input::placeholder { color: #999; }
-            button[type="submit"] { width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 28px; }
+            button[type="submit"] { width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 10px; transition: 0.2s; }
             button[type="submit"]:hover { background: #1d4ed8; }
+            button:disabled { background: #93c5fd; cursor: not-allowed; }
+            
+            /* New styles for the image container */
+            #result-container { max-width: 1000px; width: 100%; text-align: center; display: none; }
+            #result-container h3 { margin-bottom: 15px; color: #333; }
+            #result-container img { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); border: 1px solid #ddd; }
         </style>
         </head>
         <body>
+        
         <div class="card">
             <h2>🎯 CRO Agent</h2>
             <p class="subtitle">Upload an ad creative and enter a landing page URL. The AI personalizes the page copy.</p>
@@ -85,6 +91,10 @@ async def serve_demo_ui():
             </form>
         </div>
 
+        <div id="result-container">
+            <h3>✨ AI Personalized Landing Page ✨</h3>
+        </div>
+
         <script>
         document.getElementById('form').onsubmit = async function(e) {
             e.preventDefault();
@@ -101,19 +111,36 @@ async def serve_demo_ui():
             formData.append('url', lpUrl);
 
             const btn = document.querySelector('button[type="submit"]');
+            const resultContainer = document.getElementById('result-container');
+            
+            // UI Loading State
             btn.disabled = true;
-            btn.textContent = 'Processing...';
+            btn.textContent = '🕵️‍♂️ AI is rewriting the page... (~50 seconds)';
+            resultContainer.style.display = 'none';
 
             try {
                 const r = await fetch('/render-demo', { method: 'POST', body: formData });
+                
                 if (r.ok) {
                     const blob = await r.blob();
-                    const w = window.open();
+                    
+                    // Remove old image if one exists
+                    const oldImg = resultContainer.querySelector('img');
+                    if (oldImg) oldImg.remove();
+
+                    // Create and append the new image directly to the DOM
                     const img = new Image();
                     img.src = URL.createObjectURL(blob);
-                    img.style.cssText = 'max-width:100%;height:auto;';
-                    w.document.body.appendChild(img);
-                    w.document.title = 'Personalized Page';
+                    resultContainer.appendChild(img);
+                    
+                    // Reveal the container
+                    resultContainer.style.display = 'block';
+                    
+                    // Scroll down so the user sees the result smoothly
+                    setTimeout(() => {
+                        resultContainer.scrollIntoView({ behavior: 'smooth' });
+                    }, 100);
+                    
                 } else {
                     const text = await r.text();
                     alert('Error: ' + text.slice(0, 150));
@@ -121,6 +148,7 @@ async def serve_demo_ui():
             } catch (err) {
                 alert('Network error: ' + err.message);
             } finally {
+                // Reset button state
                 btn.disabled = false;
                 btn.textContent = 'Generate Personalized Page';
             }
@@ -129,7 +157,6 @@ async def serve_demo_ui():
         </body>
         </html>
         """)
-
 
 # ── 2. RENDER-DEMO — returns the AFTER screenshot as a PNG ───────
 @app.post("/render-demo")
